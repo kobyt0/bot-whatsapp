@@ -6,6 +6,9 @@ const cooldown = require('../lib/cooldown');
 const { render, DEFAULT_WELCOME, DEFAULT_GOODBYE } = require('../lib/welcome');
 const { sameUser, botExtra } = require('../lib/identity');
 const { neutralize } = require('../lib/utils');
+const { welcomeDelayMs } = require('../config');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function displayName(client, id) {
     try {
@@ -22,7 +25,7 @@ async function handle(client, notification, kind) {
     const ids = notification.recipientIds || [];
     if (!chatId || !ids.length) return;
 
-    const chat = await client.getChatById(chatId);
+    let chat = await client.getChatById(chatId);
     if (!chat.isGroup) return;
 
     const settings = db.getGroup(chatId);
@@ -38,6 +41,15 @@ async function handle(client, notification, kind) {
 
     // Evita duplicados si WhatsApp avisa dos veces del mismo evento
     if (!cooldown.ready(`${kind}:${chatId}:${people.join(',')}`, 5000)) return;
+
+    // Bienvenida: se espera unos segundos para que WhatsApp termine de registrar a la persona en el grupo
+    // (si se envía al instante, a veces no le llega o la mención no se resuelve). La despedida sale sin espera.
+    if (kind === 'welcome' && welcomeDelayMs > 0) {
+        await sleep(welcomeDelayMs);
+        chat = await client.getChatById(chatId); // datos frescos (nombre y número de miembros)
+        const fresh = db.getGroup(chatId);
+        if (!fresh.botEnabled || !fresh.welcome) return; // si lo apagaron durante la espera
+    }
 
     // Al entrar se menciona (ya están en el grupo); al salir se usa el nombre,
     // porque mencionar a alguien que ya no está se vería como un número suelto.
@@ -62,12 +74,14 @@ async function handle(client, notification, kind) {
     if (bannerPath) {
         try {
             await chat.sendMessage(MessageMedia.fromFilePath(bannerPath), { caption: text, mentions });
+            console.log(`[${kind}] enviada con banner en ${chatId} a ${people.join(', ')}`);
             return;
         } catch (err) {
             console.error('[grupo] no pude enviar el banner, envío solo texto:', err.message);
         }
     }
     await chat.sendMessage(text, { mentions });
+    console.log(`[${kind}] enviada en ${chatId} a ${people.join(', ')}`);
 }
 
 // Anota cuándo entra cada persona (sirve para no expulsar por inactividad a quien acaba de llegar)

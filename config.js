@@ -9,6 +9,7 @@ module.exports = {
 
     // Tiempo mínimo (ms) entre avisos iguales al mismo usuario en el mismo grupo.
     // Evita que el bot inunde el chat si alguien insiste. Pon 0 para avisar siempre.
+    welcomeDelayMs: 3000, // espera antes de enviar la bienvenida (solo la bienvenida, no la despedida). 0 = sin espera
     noticeCooldownMs: 10000,
 
     // Ruta a Google Chrome. Vacío = se detecta solo. Chrome (no el Chromium de Puppeteer)
