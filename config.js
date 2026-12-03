@@ -134,7 +134,7 @@ module.exports = {
         ffmpegPath: 'ffmpeg',     // o la ruta completa a ffmpeg.exe
         ffprobePath: '',          // vacío = se deduce de ffmpegPath
         jsRuntimes: 'node',       // YouTube exige un runtime JS. '' si usas Deno (es el predeterminado)
-        cookiesFile: '',          // ruta a un cookies.txt (solo si YouTube pide verificación anti-bots)
+        cookiesFile: 'cookies.txt',          // ruta a un cookies.txt (solo si YouTube pide verificación anti-bots)
 
         maxConcurrent: 2,         // descargas simultáneas
         maxQueue: 6,              // máximo de descargas en espera
